@@ -23,6 +23,7 @@ class DocumentScaffold<ContextType> extends StatefulWidget {
     this.scrollController,
     required this.autoScrollController,
     required this.scroller,
+    this.isScribbleInProgress,
     required this.presenter,
     required this.componentBuilders,
     required this.shrinkWrap,
@@ -60,6 +61,11 @@ class DocumentScaffold<ContextType> extends StatefulWidget {
   /// that external actors, such as keyboard handlers, can query and change
   /// the scroll offset.
   final DocumentScroller? scroller;
+
+  /// A listenable that reports whether a Scribble or stylus writing interaction
+  /// is currently in progress. When active, scrolling is disabled to avoid
+  /// interfering with scribble input.
+  final ValueListenable<bool>? isScribbleInProgress;
 
   /// Presenter that computes styles for a single-column layout, e.g., component padding,
   /// text styles, selection.
@@ -117,6 +123,7 @@ class _DocumentScaffoldState extends State<DocumentScaffold> {
       scrollController: widget.scrollController,
       scrollingMinimapId: widget.debugPaint.scrollingMinimapId,
       scroller: widget.scroller,
+      isScribbleInProgress: widget.isScribbleInProgress,
       shrinkWrap: widget.shrinkWrap,
       showDebugPaint: widget.debugPaint.scrolling,
       child: child,

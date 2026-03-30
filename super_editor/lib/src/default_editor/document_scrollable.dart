@@ -31,6 +31,7 @@ class DocumentScrollable extends StatefulWidget {
     required this.autoScroller,
     this.scrollController,
     this.scroller,
+    this.isScribbleInProgress,
     this.scrollingMinimapId,
     this.showDebugPaint = false,
     required this.shrinkWrap,
@@ -51,6 +52,13 @@ class DocumentScrollable extends StatefulWidget {
   /// that external actors, such as keyboard handlers, can query and change
   /// the scroll offset.
   final DocumentScroller? scroller;
+
+  /// A listenable that reports whether a Scribble (Apple Pencil) or stylus
+  /// writing interaction is currently in progress.
+  ///
+  /// When scribble is active, touch/stylus scrolling is disabled to prevent
+  /// the scroll view from stealing the scribble gesture.
+  final ValueListenable<bool>? isScribbleInProgress;
 
   /// ID that this widget's scrolling system registers with an ancestor
   /// [ScrollingMinimaps] to report scrolling diagnostics for debugging.
@@ -205,16 +213,46 @@ class _DocumentScrollableState extends State<DocumentScrollable> with SingleTick
     required Widget child,
   }) {
     final scrollBehavior = ScrollConfiguration.of(context);
+
+    Widget scrollView = CustomScrollView(
+      controller: _scrollController,
+      shrinkWrap: widget.shrinkWrap,
+      slivers: [child],
+    );
+
+    // When a Scribble/stylus writing interaction is in progress, disable
+    // touch scrolling so the scroll view doesn't steal the gesture from
+    // the IME's scribble handler.
+    if (widget.isScribbleInProgress != null) {
+      scrollView = ValueListenableBuilder<bool>(
+        valueListenable: widget.isScribbleInProgress!,
+        child: scrollView,
+        builder: (context, isScribbling, scrollViewChild) {
+          if (isScribbling) {
+            return ScrollConfiguration(
+              behavior: scrollBehavior.copyWith(
+                scrollbars: false,
+                physics: const NeverScrollableScrollPhysics(),
+              ),
+              child: scrollViewChild!,
+            );
+          }
+          return ScrollConfiguration(
+            behavior: scrollBehavior.copyWith(scrollbars: false),
+            child: scrollViewChild!,
+          );
+        },
+      );
+    } else {
+      scrollView = ScrollConfiguration(
+        behavior: scrollBehavior.copyWith(scrollbars: false),
+        child: scrollView,
+      );
+    }
+
     return _maybeBuildScrollbar(
       behavior: scrollBehavior,
-      child: ScrollConfiguration(
-        behavior: scrollBehavior.copyWith(scrollbars: false),
-        child: CustomScrollView(
-          controller: _scrollController,
-          shrinkWrap: widget.shrinkWrap,
-          slivers: [child],
-        ),
-      ),
+      child: scrollView,
     );
   }
 
